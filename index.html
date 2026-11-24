@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Thailand Birds — A national atlas of 6.5 million bird records | Mariana Borrero</title>
+<meta name="description" content="Eight maps of 6.5 million GBIF bird records in Thailand: observation effort, species richness, hot spots, threatened and range-restricted species, with data-quality control. ArcGIS Pro + Python.">
+<meta property="og:title" content="Thailand Birds — A national atlas of 6.5 million bird records">
+<meta property="og:description" content="Eight maps: effort, richness, hot spots, threatened and range-restricted species, with data-quality control.">
+<meta property="og:image" content="thumbs/TB04_threatened_species_v1.jpg">
+<style>
+  :root{
+    --bg:#1E211B; --panel:#272B23; --line:#3A3F34;
+    --paper:#F4F1EA; --ink:#E9E5DA; --muted:#A9A79C;
+    --moss:#7F9B66; --moss-d:#4F6B3A; --ochre:#C08A3E; --terra:#C7714F; --water:#5B7F95;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif}
+  a{color:var(--moss)}
+  .wrap{max-width:1160px;margin:0 auto;padding:0 24px}
+  header{padding:72px 0 40px;border-bottom:1px solid var(--line)}
+  .eyebrow{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--ochre);font-weight:600}
+  h1{font-family:Georgia,"Times New Roman",serif;font-size:clamp(32px,5vw,52px);line-height:1.1;margin:12px 0 16px;color:var(--paper)}
+  .lead{font-size:19px;color:var(--ink);max-width:760px;margin:0 0 28px}
+  .stats{display:flex;flex-wrap:wrap;gap:28px 48px;margin:8px 0 0;padding:0;list-style:none}
+  .stats b{display:block;font-family:Georgia,serif;font-size:30px;color:var(--terra);line-height:1.1}
+  .stats span{font-size:13px;color:var(--muted)}
+  section{padding:48px 0;border-bottom:1px solid var(--line)}
+  h2{font-family:Georgia,serif;font-size:26px;color:var(--paper);margin:0 0 20px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:24px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column;cursor:pointer;transition:transform .15s,border-color .15s;text-align:left;color:inherit;font:inherit;padding:0}
+  .card:hover,.card:focus-visible{transform:translateY(-3px);border-color:var(--moss);outline:none}
+  .card img{width:100%;aspect-ratio:1650/1275;object-fit:cover;display:block;background:var(--paper)}
+  .card .body{padding:16px 18px 20px}
+  .tag{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--ochre);font-weight:600}
+  .card h3{font-family:Georgia,serif;font-size:19px;line-height:1.25;margin:6px 0 8px;color:var(--paper)}
+  .card p{margin:0;font-size:14px;color:var(--muted)}
+  .about{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:28px}
+  .about h3{font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--moss);margin:0 0 8px}
+  .about p,.about li{font-size:15px;color:var(--ink)}
+  .about ul{margin:0;padding-left:18px}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+  .chips span{border:1px solid var(--line);border-radius:999px;padding:3px 12px;font-size:13px;color:var(--ink)}
+  footer{padding:40px 0 64px;color:var(--muted);font-size:14px}
+  footer .cite{font-size:13px}
+  /* modal */
+  dialog{border:0;padding:0;max-width:1180px;width:calc(100% - 32px);background:var(--panel);color:var(--ink);border-radius:12px}
+  dialog::backdrop{background:rgba(10,12,9,.82)}
+  .m-grid{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr)}
+  .m-img{background:var(--paper)}
+  .m-img img{width:100%;display:block}
+  .m-text{padding:28px 28px 24px;max-height:86vh;overflow:auto}
+  .m-text h3{font-family:Georgia,serif;font-size:24px;line-height:1.2;color:var(--paper);margin:6px 0 14px}
+  .m-text h4{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--moss);margin:18px 0 4px}
+  .m-text p{margin:0;font-size:15px}
+  .m-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:22px}
+  .btn{display:inline-block;padding:8px 16px;border-radius:6px;border:1px solid var(--moss);color:var(--paper);text-decoration:none;font-size:14px;background:transparent;cursor:pointer;font-family:inherit}
+  .btn.primary{background:var(--moss-d);border-color:var(--moss-d)}
+  .close{position:absolute;top:10px;right:12px;background:rgba(30,33,27,.85);color:var(--paper);border:0;border-radius:50%;width:36px;height:36px;font-size:20px;cursor:pointer}
+  .nav{display:flex;justify-content:space-between;margin-top:18px}
+  @media (max-width:600px){header{padding:44px 0 32px}.lead{font-size:17px}.stats b{font-size:26px}}
+  @media (max-width:860px){.m-grid{grid-template-columns:1fr}.m-text{max-height:none}}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <div class="eyebrow">Biodiversity · Open data · ArcGIS Pro</div>
+    <h1>Thailand Birds: a national atlas of 6.5 million bird records</h1>
+    <p class="lead">Eight maps turn one GBIF download into answers about where birds are recorded, how many species each province holds, and where threatened and range-restricted species occur, with data-quality checks along the way.</p>
+    <ul class="stats">
+      <li><b>6,554,338</b><span>georeferenced records</span></li>
+      <li><b>1,160</b><span>wild bird species</span></li>
+      <li><b>77</b><span>provinces analysed</span></li>
+      <li><b>196</b><span>doubtful records of a CR species removed</span></li>
+    </ul>
+  </div>
+</header>
+
+<main>
+  <section id="maps">
+    <div class="wrap">
+      <h2>The maps</h2>
+      <div class="grid" id="grid"></div>
+    </div>
+  </section>
+
+  <section id="project">
+    <div class="wrap about">
+      <div>
+        <h3>Problem</h3>
+        <p>Open biodiversity data is abundant but uneven. Before using it for conservation planning, you need to know where observation effort concentrates and which records can be trusted.</p>
+      </div>
+      <div>
+        <h3>Method</h3>
+        <ul>
+          <li>GBIF download (6,554,629 records) to points in ArcGIS Pro</li>
+          <li>Province counts validated against a point-in-polygon count (ρ = 0.999)</li>
+          <li>Species checklist QA: 41 captive or escaped exotics removed</li>
+          <li>Richness, kernel density, Getis-Ord Gi* hot spots, range restriction</li>
+          <li>Record-level QA for a Critically Endangered shorebird</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Tools &amp; data</h3>
+        <div class="chips"><span>ArcGIS Pro</span><span>arcpy / Python</span><span>GBIF.org</span><span>GADM 4.1</span><span>UTM 47N (EPSG:32647)</span></div>
+        <h3 style="margin-top:22px">What I can do for you</h3>
+        <p>Turn open biodiversity records (GBIF, eBird, iNaturalist) into clean, validated maps and summary statistics for your study area: GIS layers, print-ready maps, summary tables and a short methods and data-quality note.</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p><strong style="color:var(--paper)">Mariana Borrero</strong> · Biologist &amp; GIS Analyst · <a href="https://www.linkedin.com/in/mariana-borrero-71008876">LinkedIn</a> · <a href="https://github.com/mborrero-gis">GitHub</a></p>
+    <p class="cite">Data: GBIF.org (2 August 2026) GBIF Occurrence Download <a href="https://doi.org/10.15468/dl.bb3uwy">https://doi.org/10.15468/dl.bb3uwy</a> (CC BY-NC 4.0). Boundaries: GADM 4.1. Basemap: Esri. Records show where people observed birds, so observation effort shapes every map; richness and restriction counts are minimums.</p>
+  </div>
+</footer>
+
+<dialog id="modal" aria-labelledby="m-title">
+  <button class="close" aria-label="Close" onclick="modal.close()">×</button>
+  <div class="m-grid">
+    <div class="m-img"><img id="m-img" alt=""></div>
+    <div class="m-text">
+      <div class="tag" id="m-tag"></div>
+      <h3 id="m-title"></h3>
+      <p id="m-caption"></p>
+      <h4>Method</h4><p id="m-method"></p>
+      <h4>Key finding</h4><p id="m-finding"></p>
+      <div class="m-actions">
+        <a class="btn primary" id="m-pdf" target="_blank" rel="noopener">Download PDF</a>
+        <a class="btn" id="m-full" target="_blank" rel="noopener">Full-size image</a>
+      </div>
+      <div class="nav">
+        <button class="btn" onclick="step(-1)">← Previous</button>
+        <button class="btn" onclick="step(1)">Next →</button>
+      </div>
+    </div>
+  </div>
+</dialog>
+
+<script>
+const MAPS = [
+ {f:"TB01_bird_observations_v1", tag:"TB01 · Records", title:"Six Million Bird Records Across Thailand",
+  short:"Every georeferenced GBIF bird record: 6.55 M points from 63 datasets.",
+  caption:"Every georeferenced bird record shared through GBIF for Thailand: 6,554,338 points from 63 datasets.",
+  method:"Imported the GBIF download as points (XY Table To Point), dropped 291 records (0.004%) with invalid coordinates, and drew them with transparency so dense areas read darker. Filters at download: Aves, Thailand, occurrence status present, no geospatial issues.",
+  finding:"Records come from 56 publishers in 21 countries, but half of them (49%) fall in just 5 provinces. The map shows observation effort, not where birds are absent."},
+ {f:"TB02_records_by_province_v1", tag:"TB02 · Effort", title:"Bird Records by Province",
+  short:"Chiang Mai alone holds 16% of all records.",
+  caption:"Number of GBIF bird records in each of Thailand's 77 provinces.",
+  method:"Counted records by the observer-reported province (stateProvince), matched names to GADM 4.1 boundaries (fixing mismatches such as Phang Nga / Phangnga), and validated the result against a point-in-polygon count (Spearman ρ = 0.999). Quantile classes.",
+  finding:"Effort is highly uneven: Chiang Mai alone holds 1.05 million records (16% of the total), while the median province has 33,830."},
+ {f:"TB03_species_richness_v1", tag:"TB03 · Richness", title:"Bird Species Richness by Province",
+  short:"From 732 species in Chiang Mai to 164 in Ang Thong.",
+  caption:"Number of wild bird species recorded in each province (species-level identifications only).",
+  method:"Built a province × species table, kept only records identified to species, and removed 41 captive or escaped exotic species after checking the list against a Thailand checklist. Natural-breaks classes.",
+  finding:"Richness ranges from 732 species in Chiang Mai to 164 in Ang Thong, with 1,160 species nationwide. Richness partly tracks effort: provinces with more records list more species (Spearman ρ = 0.69)."},
+ {f:"TB04_threatened_species_v1", tag:"TB04 · Threatened species · QA", title:"Two Threatened Birds, Two Landscapes",
+  short:"Great Hornbill (VU) and Spoon-billed Sandpiper (CR), after record-level QA.",
+  caption:"Records of the Great Hornbill (Vulnerable) in forested ranges and the Spoon-billed Sandpiper (Critically Endangered) on the inner Gulf coast.",
+  method:"Extracted both species from the GBIF points and ran a record-level quality check on the sandpiper: distance of each point to the coastline and coordinate uncertainty. Records more than 20 km from the coast or with uncertainty of 30 km or more were flagged and excluded.",
+  finding:"196 of 3,491 sandpiper records (5.6%) were excluded: 191 had coordinates deliberately obscured by iNaturalist to protect a threatened species, and 5 sat over 20 km from the coast, outside the species' mudflat habitat. After QA the sandpiper is recorded in 7 provinces and the hornbill in 43. Without this step the map would have shown the sandpiper in inland provinces where it does not live."},
+ {f:"TB05_observation_effort_v1", tag:"TB05 · Kernel density", title:"Bird Observation Effort",
+  short:"Peak of 827 observations per km² in Bangkok; median 1.1.",
+  caption:"Density of bird records per km², a proxy for where people record birds most intensively.",
+  method:"Kernel Density of all 6.55 million records on a 4 km grid with a 20 km search radius, shown in six classes.",
+  finding:"Effort is extremely concentrated: the peak reaches 827 observations per km² in Bangkok, while the median occupied cell has 1.1. Only 4.3% of occupied cells exceed 50 obs/km². The map measures observer effort, not bird abundance."},
+ {f:"TB06_richness_by_order_v1", tag:"TB06 · Taxonomy", title:"Bird Species Richness by Order",
+  short:"1,160 species in 24 orders; 52% are perching birds.",
+  caption:"Number of wild bird species recorded in Thailand in each taxonomic order.",
+  method:"Counted species identified to species level by order (GBIF backbone taxonomy), after removing 41 captive or escaped exotics such as macaws and cockatoos. The main figure is a ranked bar chart, because the question is taxonomic, not spatial.",
+  finding:"1,160 species in 24 orders; Passeriformes (perching birds) alone account for 52% (607 species). Totals can exceed regional checklists (~1,100 species) because names follow the GBIF backbone."},
+ {f:"TB07_hot_spots_v1", tag:"TB07 · Getis-Ord Gi*", title:"Hot Spots of Bird Records",
+  short:"4 significant hot spots, strongest in Mae Hong Son (z = 4.11).",
+  caption:"Provinces where high record counts cluster more than expected by chance (Getis-Ord Gi*).",
+  method:"Hot Spot Analysis (Getis-Ord Gi*) on records per province, with contiguity neighbours (edges and corners) and False Discovery Rate correction. Results shown at 90%, 95% and 99% confidence.",
+  finding:"4 provinces are significant hot spots and none are cold spots. Mae Hong Son is the strongest cluster (z = 4.11, 99%) because it borders Chiang Mai; Lamphun (95%), Chiang Mai and Prachuap Khiri Khan (90%) follow. Three of the four hot spots are in the north."},
+ {f:"TB08_restricted_records_v1", tag:"TB08 · Range restriction", title:"Range-Restricted Bird Records",
+  short:"200 species known from only 1–2 provinces.",
+  caption:"Number of species per province that were recorded in only one or two of Thailand's 77 provinces.",
+  method:"Counted, for each species, the provinces where it was recorded, selected those found in only 1–2 provinces, and summed them by province. Captive and escaped exotics excluded.",
+  finding:"200 species (17%) are known from just 1–2 provinces. Chiang Mai holds the most (71), followed by Chiang Rai (23) and Yala (18) in the southern border forests. These records may reflect true rarity, vagrants, low survey effort or misidentification, so they point to where to look closer, not to endemism."}
+];
+const grid = document.getElementById("grid"), modal = document.getElementById("modal");
+let cur = 0;
+MAPS.forEach((m,i)=>{
+  const b = document.createElement("button");
+  b.className="card"; b.setAttribute("aria-label", m.title);
+  b.innerHTML = `<img loading="lazy" src="thumbs/${m.f}.jpg" alt="${m.title} – map"><div class="body"><div class="tag">${m.tag}</div><h3>${m.title}</h3><p>${m.short}</p></div>`;
+  b.onclick = ()=>open(i);
+  grid.appendChild(b);
+});
+function open(i){
+  cur = (i + MAPS.length) % MAPS.length; const m = MAPS[cur];
+  document.getElementById("m-img").src = `maps/${m.f}.jpg`;
+  document.getElementById("m-img").alt = m.title + " – map";
+  for (const k of ["tag","title","caption","method","finding"]) document.getElementById("m-"+k).textContent = m[k];
+  document.getElementById("m-pdf").href = `pdf/${m.f}.pdf`;
+  document.getElementById("m-full").href = `maps/${m.f}.jpg`;
+  if (!modal.open) modal.showModal();
+}
+function step(d){ open(cur + d); }
+document.addEventListener("keydown", e=>{ if(!modal.open) return; if(e.key==="ArrowRight") step(1); if(e.key==="ArrowLeft") step(-1); });
+modal.addEventListener("click", e=>{ if(e.target===modal) modal.close(); });
+</script>
+</body>
+</html>
